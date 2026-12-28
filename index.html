@@ -113,7 +113,7 @@ cp:{n:'Curl à la poulie',m:'Biceps',s:3,lo:10,hi:15,r:90,inc:0,u:'kg',z:'Zone p
 cr:{n:'Crunch à la poulie',m:'Abdos',s:3,lo:10,hi:15,r:60,inc:0,u:'kg',z:'Zone poulies : poulie tout en haut avec la corde, à genoux face à la machine.',h:'Corde tenue près de la tête. Enroule le dos pour rapprocher les côtes du bassin, sans tirer avec les bras.',alt:'Machine à abdos.'},
 ma:{n:'Crunch à la machine',m:'Abdos',s:3,lo:10,hi:15,r:60,inc:0,u:'kg',z:'Zone abdos ou machines : siège avec des poignées ou un appui en haut de la poitrine.',h:'Enroule le buste vers l’avant en soufflant, puis reviens lentement.',alt:'Crunch à la poulie.'},
 to:{n:'Extensions triceps au-dessus de la tête',m:'Triceps',s:3,lo:10,hi:15,r:90,inc:0,u:'kg',z:'Zone poulies : avec la corde, dos à la poulie.',h:'Corde derrière la tête, tends les bras vers le haut et l’avant. Garde les coudes serrés.',alt:'Extensions vers le bas à la poulie haute, ou une haltère tenue à deux mains derrière la tête.'}};
-const P={A:{t:'Pecs, dos, triceps et abdos',e:['sm','tv','dih','ra','el','to','cr']},B:{t:'Dos, épaules et bras',e:['rm','dh','el','dm','oi','ci','cm']},C:{t:'Pecs, dos, bras et abdos',e:['dim','ta','ec','el','cp','to','ma']}};
+const P={A:{t:'Pecs, dos, triceps et abdos',e:['sm','tv','dih','ra','el','to','ma']},B:{t:'Dos, épaules et bras',e:['rm','dh','el','dm','oi','ci','cm']},C:{t:'Pecs, dos, bras et abdos',e:['dim','ta','ec','el','cp','to','ma']}};
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const f=n=>Number(n).toLocaleString('fr-FR',{maximumFractionDigits:1}),day=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
 const rst=s=>s<60?s+' s':Math.floor(s/60)+' min'+(s%60?' '+s%60:'');
@@ -240,6 +240,8 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch((
 function start(s){
  // Développé couché remplacé par la Smith : on le retire des séances non terminées
  for(const x of Object.values(items))if(valid(x)&&!x.end&&x.sets.dc){delete x.sets.dc;x.up=Date.now()}
+ // Crunch à la poulie remplacé par la machine : retiré seulement si aucune série n'est cochée
+ for(const x of Object.values(items))if(valid(x)&&!x.end&&x.sets.cr&&!good(x,'cr').length){delete x.sets.cr;x.up=Date.now()}
 if(s?.items)for(const[k,x]of Object.entries(s.items))if((x.up||0)>(items[k]?.up||0))items[k]=x;
  if(s?.tab){tab=s.tab;pe=s.pe;metric=s.metric||'w';curId=s.curId}if(!cur()){curId=null;pickOpen()}sel=cur()?.s||(P[s?.sel]?s.sel:nextS());draw();keep();navigator.storage?.persist?.().catch(()=>{})}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({items,tab,pe,metric,curId,sel}));hot?.ready?hot.ready(start):start(hot?.data);
