@@ -52,6 +52,7 @@ textarea{display:block;width:100%;margin-top:4px;padding:10px;background:var(--f
 .go{width:100%;background:var(--c);color:var(--on);font:600 19px Outfit,sans-serif;min-height:58px;border-radius:16px}
 .soft{background:none;text-decoration:underline;text-underline-offset:4px;padding-inline:8px}
 .done{background:var(--deep);color:#fff;border-radius:16px;padding:16px;margin:14px 0 0}
+.done .seg{margin-bottom:0}.done .seg button{background:#fff;color:#0c3f49}
 .st{font-size:14px;text-align:center;margin-top:10px}
 </style>
 <main id="v-seance" class="w"><div id="done"></div><div class="pick" id="pick"></div><div id="list"></div>
@@ -59,7 +60,8 @@ textarea{display:block;width:100%;margin-top:4px;padding:10px;background:var(--f
 <style>
 .ch{display:block;width:100%;height:230px}.ch text{fill:var(--mut);font-size:13px}
 .big{font-size:48px;font-weight:600}
-.seg{display:flex;flex-wrap:wrap;gap:8px;margin-block:10px}.seg button{background:var(--card);padding:0 14px;font-weight:600}.seg button[aria-pressed=true]{background:var(--c);color:var(--on)}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-block:10px}.ex .seg button{background:var(--field);border:1px solid var(--line);text-align:start;padding-block:8px}
+.seg button{background:var(--card);padding:0 14px;font-weight:600}.seg button[aria-pressed=true]{background:var(--c);color:var(--on)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:start;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:10px 4px}
 .row[aria-pressed=true]{background:var(--card)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.two input{display:block;width:100%;height:48px;margin-top:4px;padding:0 12px;font-size:18px;background:var(--field);border:1px solid var(--line);border-radius:12px}
@@ -93,31 +95,42 @@ nav button[aria-current=page]{border-color:var(--c)}
 {
 // z = où aller, h = comment faire, alt = si la machine est prise, inc = pas de charge (0 = un cran de machine)
 const EX={
-dc:{n:'Développé couché',m:'Pecs',s:3,lo:6,hi:10,r:150,inc:2.5,u:'kg (barre comprise)',z:'Zone bancs : le banc plat avec une barre posée sur deux supports.',h:'Allongé, pieds au sol, omoplates serrées. Descends la barre au bas des pecs, puis pousse. Mets les sécurités ou demande une parade si c’est lourd.',alt:'Machine développé couché (« chest press »).'},
-sm:{n:'Développé couché à la Smith',m:'Pecs',s:3,lo:6,hi:10,r:150,inc:2.5,u:'kg de disques',z:'Smith machine : la barre guidée sur deux rails, avec un banc plat placé dessous.',h:'Place le banc pour que la barre descende au bas des pecs. Règle les butées de sécurité juste au-dessus de ta poitrine. Tourne la barre pour la décrocher, descends en contrôlant, pousse, puis raccroche-la. Note seulement les disques, sans la barre.',alt:'Machine développé couché (« chest press ») ou développé couché à la barre.'},
-tv:{n:'Tirage vertical',m:'Dos',s:3,lo:8,hi:12,r:120,inc:0,u:'kg',z:'Zone poulies ou machines dos : siège avec boudins pour les cuisses et longue barre en hauteur.',h:'Mains un peu plus larges que les épaules. Tire la barre vers le haut de la poitrine en descendant les coudes, puis remonte lentement.',alt:'Tractions assistées.'},
-dih:{n:'Développé incliné haltères',m:'Haut des pecs',s:3,lo:8,hi:12,r:120,inc:2,u:'kg par haltère',z:'Zone haltères : un banc réglable, dossier relevé d’environ 30°.',h:'Descends les haltères de chaque côté de la poitrine, puis pousse vers le haut sans les cogner.',alt:'Machine développé incliné.'},
-ra:{n:'Rowing assis à la poulie',m:'Dos',s:3,lo:8,hi:12,r:120,inc:0,u:'kg',z:'Zone poulies : banc bas avec un repose-pieds et une poignée en V à hauteur du ventre.',h:'Dos droit, tire la poignée vers le nombril en serrant les omoplates. Ne te balance pas.',alt:'Rowing à la machine.'},
-el:{n:'Élévations latérales',m:'Épaules',s:3,lo:12,hi:20,r:90,inc:1,u:'kg par haltère',z:'Zone haltères : les plus légers du rack, debout face au miroir.',h:'Monte les bras sur les côtés jusqu’à hauteur d’épaules, coudes un peu pliés. Léger et propre.',alt:'Machine élévations latérales.'},
-elp:{n:'Élévations latérales à la poulie',m:'Épaules',s:3,lo:12,hi:20,r:60,inc:0,u:'kg par bras',z:'Zone poulies : poulie réglée tout en bas, avec une poignée simple. Place-toi de côté.',h:'Prends la poignée avec la main la plus éloignée de la poulie, le câble passe devant toi. Tiens-toi au montant avec l’autre main. Monte le bras sur le côté jusqu’à hauteur d’épaule, redescends lentement. Une série = les deux bras, puis repos.',alt:'Élévations latérales avec haltères, ou à la machine.'},
-tp:{n:'Extensions triceps à la barre en V',m:'Triceps',s:3,lo:10,hi:15,r:90,inc:0,u:'kg',z:'Zone poulies : poulie réglée tout en haut, face à toi, avec la barre en V (métal, deux poignées inclinées).',h:'Coudes collés au corps, pousse la barre vers le bas jusqu’à tendre les bras, puis remonte lentement sans bouger les coudes.',alt:'Machine extension triceps, ou la même chose avec la corde.'},
-rm:{n:'Rowing machine, buste appuyé',m:'Dos',s:3,lo:8,hi:12,r:120,inc:0,u:'kg',z:'Zone machines dos : siège avec un appui vertical contre la poitrine et deux poignées devant.',h:'Poitrine contre l’appui, tire les coudes en arrière, marque un temps, puis reviens lentement.',alt:'Rowing assis à la poulie.'},
-dh:{n:'Développé épaules haltères',m:'Épaules',s:3,lo:8,hi:12,r:120,inc:2,u:'kg par haltère',z:'Zone haltères : un banc réglable, dossier presque droit.',h:'Pars des oreilles et pousse au-dessus de la tête. Garde le dos contre le dossier.',alt:'Machine développé épaules (« shoulder press »).'},
-tn:{n:'Tirage vertical, prise neutre',m:'Dos',s:3,lo:8,hi:12,r:120,inc:0,u:'kg',z:'Même poste que le tirage vertical : remplace la longue barre par la poignée où les paumes se font face.',h:'Tire vers le haut de la poitrine, coudes près du corps.',alt:'Tractions assistées, prise neutre.'},
-hs:{n:'Haussements d’épaules haltères',m:'Trapèzes',s:3,lo:10,hi:15,r:60,inc:2,u:'kg par haltère',z:'Zone haltères : debout, une haltère lourde dans chaque main.',h:'Bras tendus le long du corps, monte les épaules vers les oreilles, tiens 1 seconde, redescends lentement. Ne fais pas rouler les épaules.',alt:'Haussements d’épaules à la Smith.'},
-dem:{n:'Développé épaules à la machine',m:'Épaules',s:3,lo:8,hi:12,r:120,inc:0,u:'kg',z:'Zone machines épaules : siège droit, poignées à hauteur des oreilles (« shoulder press »).',h:'Dos contre le dossier, pousse vers le haut sans verrouiller les coudes, puis redescends lentement.',alt:'Développé épaules haltères.'},
-oi:{n:'Oiseau à la machine',m:'Arrière d’épaules',s:3,lo:12,hi:20,r:90,inc:0,u:'kg',z:'Zone machines pecs : souvent la même que les écartés, mais assis face au dossier.',h:'Bras presque tendus, ouvre vers l’arrière sans hausser les épaules.',alt:'Oiseau avec haltères légers, buste penché.'},
-dm:{n:'Dips à la machine',m:'Triceps',s:3,lo:8,hi:12,r:120,inc:0,u:'kg',z:'Zone machines bras ou pecs : siège avec une poignée de chaque côté des hanches.',h:'Buste droit, coudes vers l’arrière, pousse les poignées vers le bas.',alt:'Développé couché prise serrée, ou poulie triceps.'},
-ci:{n:'Curl incliné haltères',m:'Biceps',s:3,lo:8,hi:12,r:90,inc:1,u:'kg par haltère',z:'Zone haltères : banc réglable, dossier incliné à environ 60°.',h:'Bras pendants derrière le corps, plie les coudes sans les avancer.',alt:'Curl debout avec haltères.'},
-cm:{n:'Curl marteau',m:'Biceps et avant-bras',s:2,lo:10,hi:15,r:90,inc:1,u:'kg par haltère',z:'Zone haltères : debout, une haltère dans chaque main.',h:'Paumes face à face, monte sans balancer le corps.',alt:'Curl à la corde, poulie basse.'},
-dim:{n:'Développé incliné à la machine',m:'Haut des pecs',s:3,lo:8,hi:12,r:120,inc:0,u:'kg',z:'Zone machines pecs : siège incliné, poignées à pousser vers le haut et l’avant.',h:'Règle le siège pour que les poignées arrivent en haut des pecs, puis pousse.',alt:'Développé incliné haltères.'},
-ta:{n:'Tractions assistées',m:'Dos',s:3,lo:6,hi:10,r:120,inc:0,aid:1,u:'kg d’aide',z:'Machine à tractions avec un appui pour les genoux.',h:'Le poids choisi t’aide : plus il est bas, plus c’est dur. Note 0 si tu les fais sans aide.',alt:'Tirage vertical.'},
-ec:{n:'Écartés à la machine',m:'Pecs',s:3,lo:10,hi:15,r:90,inc:0,u:'kg',z:'Zone machines pecs : assis dos au dossier, un bras de machine de chaque côté (« pec deck »).',h:'Referme les bras devant toi en serrant les pecs, puis rouvre lentement.',alt:'Écartés debout entre deux poulies.'},
-cp:{n:'Curl à la poulie',m:'Biceps',s:3,lo:10,hi:15,r:90,inc:0,u:'kg',z:'Zone poulies : poulie tout en bas, avec une petite barre.',h:'Coudes fixes près du corps, monte la barre, puis descends lentement.',alt:'Machine à biceps.'},
-cr:{n:'Crunch à la poulie',m:'Abdos',s:3,lo:10,hi:15,r:60,inc:0,u:'kg',z:'Zone poulies : poulie tout en haut avec la corde, à genoux face à la machine.',h:'Corde tenue près de la tête. Enroule le dos pour rapprocher les côtes du bassin, sans tirer avec les bras.',alt:'Machine à abdos.'},
-ma:{n:'Crunch à la machine',m:'Abdos',s:3,lo:10,hi:15,r:60,inc:0,u:'kg',z:'Zone abdos ou machines : siège avec des poignées ou un appui en haut de la poitrine.',h:'Enroule le buste vers l’avant en soufflant, puis reviens lentement.',alt:'Crunch à la poulie.'},
-to:{n:'Extensions triceps au-dessus de la tête',m:'Triceps',s:3,lo:10,hi:15,r:90,inc:0,u:'kg',z:'Zone poulies : avec la barre en V (métal, deux poignées inclinées), dos à la poulie.',h:'Barre derrière la tête, une main sur chaque poignée. Tends les bras vers le haut et l’avant, puis reviens lentement. Garde les coudes serrés.',alt:'Extensions vers le bas à la poulie haute avec la même barre, ou une haltère tenue à deux mains derrière la tête.'}};
+dc:{n:'Développé couché',m:'Pecs',s:3,lo:6,hi:10,r:150,inc:2.5,u:'kg (barre comprise)',z:'Zone bancs : le banc plat avec une barre posée sur deux supports.',h:'Allongé, pieds au sol, omoplates serrées. Descends la barre au bas des pecs, puis pousse. Mets les sécurités ou demande une parade si c’est lourd.'},
+sm:{n:'Développé couché à la Smith',m:'Pecs',s:3,lo:6,hi:10,r:150,inc:2.5,u:'kg de disques',z:'Smith machine : la barre guidée sur deux rails, avec un banc plat placé dessous.',h:'Place le banc pour que la barre descende au bas des pecs. Règle les butées de sécurité juste au-dessus de ta poitrine. Tourne la barre pour la décrocher, descends en contrôlant, pousse, puis raccroche-la. Note seulement les disques, sans la barre.'},
+tv:{n:'Tirage vertical',m:'Dos',s:3,lo:8,hi:12,r:120,inc:0,u:'kg',z:'Zone poulies ou machines dos : siège avec boudins pour les cuisses et longue barre en hauteur.',h:'Mains un peu plus larges que les épaules. Tire la barre vers le haut de la poitrine en descendant les coudes, puis remonte lentement.'},
+dih:{n:'Développé incliné haltères',m:'Haut des pecs',s:3,lo:8,hi:12,r:120,inc:2,u:'kg par haltère',z:'Zone haltères : un banc réglable, dossier relevé d’environ 30°.',h:'Descends les haltères de chaque côté de la poitrine, puis pousse vers le haut sans les cogner.'},
+ra:{n:'Rowing assis à la poulie',m:'Dos',s:3,lo:8,hi:12,r:120,inc:0,u:'kg',z:'Zone poulies : banc bas avec un repose-pieds et une poignée en V à hauteur du ventre.',h:'Dos droit, tire la poignée vers le nombril en serrant les omoplates. Ne te balance pas.'},
+el:{n:'Élévations latérales',m:'Épaules',s:3,lo:12,hi:20,r:90,inc:1,u:'kg par haltère',z:'Zone haltères : les plus légers du rack, debout face au miroir.',h:'Monte les bras sur les côtés jusqu’à hauteur d’épaules, coudes un peu pliés. Léger et propre.'},
+elp:{n:'Élévations latérales à la poulie',m:'Épaules',s:3,lo:12,hi:20,r:60,inc:0,u:'kg par bras',z:'Zone poulies : poulie réglée tout en bas, avec une poignée simple. Place-toi de côté.',h:'Prends la poignée avec la main la plus éloignée de la poulie, le câble passe devant toi. Tiens-toi au montant avec l’autre main. Monte le bras sur le côté jusqu’à hauteur d’épaule, redescends lentement. Une série = les deux bras, puis repos.'},
+tp:{n:'Extensions triceps à la barre en V',m:'Triceps',s:3,lo:10,hi:15,r:90,inc:0,u:'kg',z:'Zone poulies : poulie réglée tout en haut, face à toi, avec la barre en V (métal, deux poignées inclinées).',h:'Coudes collés au corps, pousse la barre vers le bas jusqu’à tendre les bras, puis remonte lentement sans bouger les coudes.'},
+rm:{n:'Rowing machine, buste appuyé',m:'Dos',s:3,lo:8,hi:12,r:120,inc:0,u:'kg',z:'Zone machines dos : siège avec un appui vertical contre la poitrine et deux poignées devant.',h:'Poitrine contre l’appui, tire les coudes en arrière, marque un temps, puis reviens lentement.'},
+dh:{n:'Développé épaules haltères',m:'Épaules',s:3,lo:8,hi:12,r:120,inc:2,u:'kg par haltère',z:'Zone haltères : un banc réglable, dossier presque droit.',h:'Pars des oreilles et pousse au-dessus de la tête. Garde le dos contre le dossier.'},
+tn:{n:'Tirage vertical, prise neutre',m:'Dos',s:3,lo:8,hi:12,r:120,inc:0,u:'kg',z:'Même poste que le tirage vertical : remplace la longue barre par la poignée où les paumes se font face.',h:'Tire vers le haut de la poitrine, coudes près du corps.'},
+hs:{n:'Haussements d’épaules haltères',m:'Trapèzes',s:3,lo:10,hi:15,r:60,inc:2,u:'kg par haltère',z:'Zone haltères : debout, une haltère lourde dans chaque main.',h:'Bras tendus le long du corps, monte les épaules vers les oreilles, tiens 1 seconde, redescends lentement. Ne fais pas rouler les épaules.'},
+dem:{n:'Développé épaules à la machine',m:'Épaules',s:3,lo:8,hi:12,r:120,inc:0,u:'kg',z:'Zone machines épaules : siège droit, poignées à hauteur des oreilles (« shoulder press »).',h:'Dos contre le dossier, pousse vers le haut sans verrouiller les coudes, puis redescends lentement.'},
+cpm:{n:'Développé couché à la machine',m:'Pecs',s:3,lo:8,hi:12,r:120,inc:0,u:'kg',z:'Zone machines pecs : assis, poignées à hauteur de poitrine (« chest press »).',h:'Dos et tête contre le dossier, pousse devant toi, puis reviens lentement.'},
+rh:{n:'Rowing haltère à un bras',m:'Dos',s:3,lo:8,hi:12,r:90,inc:2,u:'kg par haltère',z:'Zone haltères : une main et un genou sur un banc plat.',h:'Dos plat, tire l’haltère vers la hanche, puis redescends lentement. Une série = les deux bras.'},
+elm:{n:'Élévations latérales à la machine',m:'Épaules',s:3,lo:12,hi:20,r:60,inc:0,u:'kg',z:'Zone machines épaules : assis, un coussin contre chaque bras.',h:'Pousse les coussins vers le haut avec les coudes, jusqu’à hauteur d’épaules.'},
+oh:{n:'Oiseau avec haltères',m:'Arrière d’épaules',s:3,lo:12,hi:20,r:60,inc:1,u:'kg par haltère',z:'Zone haltères : assis au bout d’un banc, buste penché, haltères légers.',h:'Dos plat, ouvre les bras sur les côtés, coudes un peu pliés, sans élan.'},
+hsm:{n:'Haussements d’épaules à la Smith',m:'Trapèzes',s:3,lo:10,hi:15,r:60,inc:5,u:'kg de disques',z:'Smith machine : barre réglée à hauteur des cuisses.',h:'Bras tendus, monte les épaules vers les oreilles, tiens 1 seconde, redescends lentement.'},
+cd:{n:'Curl debout haltères',m:'Biceps',s:3,lo:8,hi:12,r:90,inc:1,u:'kg par haltère',z:'Zone haltères : debout, une haltère dans chaque main.',h:'Coudes près du corps, monte en tournant les paumes vers toi, sans balancer.'},
+ecp:{n:'Écartés à la poulie',m:'Pecs',s:3,lo:10,hi:15,r:90,inc:0,u:'kg par bras',z:'Zone poulies : debout entre deux poulies hautes, une poignée dans chaque main.',h:'Un pied devant, coudes un peu pliés, referme les bras devant toi, puis rouvre lentement.'},
+gk:{n:'Relevés de genoux',m:'Abdos',s:3,lo:8,hi:15,r:60,inc:0,bw:1,u:'kg en plus (0 si rien)',z:'Chaise romaine : dossier et deux appuis pour les avant-bras.',h:'Monte les genoux vers la poitrine et enroule le bassin en haut. Redescends sans te balancer.'},
+cs:{n:'Crunch au sol',m:'Abdos',s:3,lo:12,hi:25,r:60,inc:0,bw:1,u:'kg en plus (0 si rien)',z:'Sur un tapis, genoux pliés.',h:'Décolle les épaules en enroulant le dos et en soufflant, puis redescends lentement.'},
+oi:{n:'Oiseau à la machine',m:'Arrière d’épaules',s:3,lo:12,hi:20,r:90,inc:0,u:'kg',z:'Zone machines pecs : souvent la même que les écartés, mais assis face au dossier.',h:'Bras presque tendus, ouvre vers l’arrière sans hausser les épaules.'},
+dm:{n:'Dips à la machine',m:'Triceps',s:3,lo:8,hi:12,r:120,inc:0,u:'kg',z:'Zone machines bras ou pecs : siège avec une poignée de chaque côté des hanches.',h:'Buste droit, coudes vers l’arrière, pousse les poignées vers le bas.'},
+ci:{n:'Curl incliné haltères',m:'Biceps',s:3,lo:8,hi:12,r:90,inc:1,u:'kg par haltère',z:'Zone haltères : banc réglable, dossier incliné à environ 60°.',h:'Bras pendants derrière le corps, plie les coudes sans les avancer.'},
+cm:{n:'Curl marteau',m:'Biceps et avant-bras',s:2,lo:10,hi:15,r:90,inc:1,u:'kg par haltère',z:'Zone haltères : debout, une haltère dans chaque main.',h:'Paumes face à face, monte sans balancer le corps.'},
+dim:{n:'Développé incliné à la machine',m:'Haut des pecs',s:3,lo:8,hi:12,r:120,inc:0,u:'kg',z:'Zone machines pecs : siège incliné, poignées à pousser vers le haut et l’avant.',h:'Règle le siège pour que les poignées arrivent en haut des pecs, puis pousse.'},
+ta:{n:'Tractions assistées',m:'Dos',s:3,lo:6,hi:10,r:120,inc:0,aid:1,u:'kg d’aide',z:'Machine à tractions avec un appui pour les genoux.',h:'Le poids choisi t’aide : plus il est bas, plus c’est dur. Note 0 si tu les fais sans aide.'},
+ec:{n:'Écartés à la machine',m:'Pecs',s:3,lo:10,hi:15,r:90,inc:0,u:'kg',z:'Zone machines pecs : assis dos au dossier, un bras de machine de chaque côté (« pec deck »).',h:'Referme les bras devant toi en serrant les pecs, puis rouvre lentement.'},
+cp:{n:'Curl à la poulie',m:'Biceps',s:3,lo:10,hi:15,r:90,inc:0,u:'kg',z:'Zone poulies : poulie tout en bas, avec une petite barre.',h:'Coudes fixes près du corps, monte la barre, puis descends lentement.'},
+cr:{n:'Crunch à la poulie',m:'Abdos',s:3,lo:10,hi:15,r:60,inc:0,u:'kg',z:'Zone poulies : poulie tout en haut avec la corde, à genoux face à la machine.',h:'Corde tenue près de la tête. Enroule le dos pour rapprocher les côtes du bassin, sans tirer avec les bras.'},
+ma:{n:'Crunch à la machine',m:'Abdos',s:3,lo:10,hi:15,r:60,inc:0,u:'kg',z:'Zone abdos ou machines : siège avec des poignées ou un appui en haut de la poitrine.',h:'Enroule le buste vers l’avant en soufflant, puis reviens lentement.'},
+to:{n:'Extensions triceps au-dessus de la tête',m:'Triceps',s:3,lo:10,hi:15,r:90,inc:0,u:'kg',z:'Zone poulies : avec la barre en V (métal, deux poignées inclinées), dos à la poulie.',h:'Barre derrière la tête, une main sur chaque poignée. Tends les bras vers le haut et l’avant, puis reviens lentement. Garde les coudes serrés.'}};
 const P={A:{t:'Pecs, dos, triceps et abdos',e:['sm','tv','dih','ra','elp','tp','ma']},B:{t:'Dos, épaules, trapèzes et bras',e:['rm','dh','elp','dm','oi','hs','ci','cm']},C:{t:'Pecs, dos, bras et abdos',e:['dim','ta','ec','elp','cp','tp','ma']},D:{n:'Bonus 1',t:'Épaules, trapèzes et bras',e:['dem','oi','hs','cp','tp']},E:{n:'Bonus 2',t:'Pecs, dos et abdos',e:['ec','tn','dim','rm','ma']}};
+const ALT={sm:['cpm','dc'],tv:['ta','tn'],dih:['dim','cpm'],ra:['rm','rh'],elp:['elm','el'],tp:['to','dm'],ma:['gk','cs'],rm:['ra','rh'],dh:['dem'],dm:['tp','to'],oi:['oh'],hs:['hsm'],ci:['cd','cp'],cm:['cd'],dim:['dih','cpm'],ta:['tv'],ec:['ecp'],cp:['cd','ci'],dem:['dh'],tn:['tv','ta']};
+const un=e=>EX[e].bw?'reps':'kg';
 const nm=k=>P[k].n||'Séance '+k;
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const f=n=>Number(n).toLocaleString('fr-FR',{maximumFractionDigits:1}),day=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
@@ -130,13 +143,14 @@ const valid=x=>x&&!x.del&&P[x.s]&&x.sets;
 const logs=()=>Object.values(items).filter(x=>valid(x)&&x.end).sort((a,b)=>a.start-b.start);
 const cur=()=>valid(items[curId])?items[curId]:null;
 const good=(x,e)=>(Array.isArray(x.sets[e])?x.sets[e]:[]).filter(q=>q&&q.d&&q.w!=null&&q.r!=null);
-const exos=x=>[...new Set([...P[x.s].e,...Object.keys(x.sets).filter(e=>EX[e]&&x.sets[e]?.some?.(q=>q&&(q.w!=null||q.r!=null)))])];
+const exos=x=>[...new Set([...P[x.s].e.map(e=>x.swap?.[e]||e),...Object.keys(x.sets).filter(e=>EX[e]&&x.sets[e]?.some?.(q=>q&&(q.w!=null||q.r!=null)))])];
 const nextS=()=>{const l=logs().filter(x=>'ABC'.includes(x.s)).at(-1);return l?{A:'B',B:'C',C:'A'}[l.s]:'A'};
 const monday=t=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getTime()};
 function prev(e){const lim=cur()?.start??Infinity;return logs().filter(x=>x.id!==curId&&x.start<lim&&good(x,e).length).at(-1)}
-function plan(e){const X=EX[e],p=prev(e);if(!p)return{hint:'Première fois : prends une charge qui te laisse 2 ou 3 reps en réserve.',q:[]};
+function plan(e){const X=EX[e],p=prev(e);if(!p)return{hint:X.bw?'Première fois : arrête-toi quand il te reste 2 reps en réserve.':'Première fois : prends une charge qui te laisse 2 ou 3 reps en réserve.',q:[]};
  const g=good(p,e),last='Dernière fois : '+g.map(q=>f(q.w)+' kg × '+q.r).join(', ')+'.',ws=g.map(q=>q.w),hi=Math.max(...ws),lo=Math.min(...ws),all=g.length>=X.s;
  const pas=X.inc||(hi<10?1:hi<40?2.5:5),all0=(w,n)=>Array.from({length:X.s},()=>({w,r:n})),env=X.inc?'':' environ';
+ if(X.bw&&hi===0)return{last,hint:g.every(q=>q.r>=X.hi)?'Tout réussi : ralentis la descente ou ajoute des reps.':'Essaie de gagner une rep par série.',q:g};
  if(all&&g.every(q=>q.r>=X.hi)){
   if(X.aid){if(hi===0)return{last,hint:'Bravo, sans aide ! Vise plus de reps.',q:g};if(hi!==lo)return{last,hint:'Bien ! Fais maintenant toutes tes séries avec '+f(lo)+' kg d’aide.',q:all0(lo,X.lo)};const w=Math.max(0,lo-5);return{last,up:w,hint:'Tout réussi : baisse l’aide à '+f(w)+' kg environ, et repars sur '+X.lo+' reps.',q:all0(w,X.lo)}}
   if(hi!==lo)return{last,hint:'Bien ! Fais maintenant toutes tes séries à '+f(hi)+' kg.',q:all0(hi,X.lo)};
@@ -150,7 +164,7 @@ function save(x){x.up=Date.now();items[x.id]=x;keep()}
 function monte(c){const L=exos(c).map(e=>[e,good(c,e).length?plan(e):{}]).filter(q=>q[1].up!=null);return L.length?'<br><b>La prochaine fois :</b><br>'+L.map(([e,p])=>EX[e].n+' : '+f(p.up)+' kg'+(EX[e].aid?' d’aide':'')).join('<br>'):''}
 function pickOpen(){const o=Object.values(items).filter(x=>valid(x)&&!x.end).sort((a,b)=>b.start-a.start)[0];if(o){curId=o.id;sel=o.s}}
 function ensure(){let c=cur();if(!c){const t=Date.now();c={id:'s-'+t,s:sel,start:t,end:0,sets:{}};curId=c.id;items[c.id]=c;$('drop').hidden=false}return c}
-function setOf(e,i){const c=ensure();if(!Array.isArray(c.sets[e]))c.sets[e]=[];for(let k=0;k<EX[e].s;k++)c.sets[e][k]??={w:null,r:null,d:0};return c.sets[e][i]}
+function setOf(e,i){const c=ensure();if(!c.end&&!Object.values(c.sets).flat().some(q=>q&&(q.w!=null||q.r!=null)))c.start=Date.now();if(!Array.isArray(c.sets[e]))c.sets[e]=[];for(let k=0;k<EX[e].s;k++)c.sets[e][k]??={w:null,r:null,d:0};return c.sets[e][i]}
 
 function head(){document.body.dataset.s=sel;const c=cur();
  $('title').textContent=tab==='progres'?'Mes progrès':nm(sel);
@@ -164,24 +178,26 @@ function card(e){const X=EX[e],pl=plan(e),a=cur()?.sets[e]||[],ok=a.length&&a.ev
  return `<article class="ex${ok?' ok':''}" id="ex-${e}"><h3>${X.n}</h3><p class="goal">${X.s} × ${X.lo} à ${X.hi} reps, repos ${rst(X.r)}</p><p class="where"><b>Où :</b> ${X.z}${items.notes?.t?.[e]?`<br><b>Mon repère :</b> ${esc(items.notes.t[e])}`:''}</p>
  <p class="hint">${pl.hint}</p>${pl.last?`<p class="mut">${esc(pl.last)}</p>`:''}
  <div class="set head"><span></span><span style="text-align:center">${X.u}</span><span style="text-align:center">reps</span><span style="text-align:center">fait</span></div>`+
- Array.from({length:X.s},(_,i)=>{const q=a[i]||{},g=pl.q[i]||pl.q.at(-1)||{};return `<div class="set"><b>${i+1}</b><input id="w-${e}-${i}" inputmode="decimal" autocomplete="off" aria-label="Charge série ${i+1}, ${X.n}" value="${q.w==null?'':esc(String(q.w).replace('.',','))}" placeholder="${g.w==null?'':esc(String(g.w).replace('.',','))}"><input id="r-${e}-${i}" inputmode="numeric" autocomplete="off" aria-label="Reps série ${i+1}, ${X.n}" value="${esc(q.r)}" placeholder="${g.r==null?'':esc(g.r)}"><button class="tick" id="k-${e}-${i}" aria-pressed="${!!q.d}" aria-label="Série ${i+1} faite">✓</button></div>`}).join('')+
- `<details><summary>Comment faire</summary><p><b>Muscle :</b> ${X.m}</p><p>${X.h}</p><p><b>Si c’est pris :</b> ${X.alt}</p><label for="n-${e}">Mon repère (emplacement, réglage du siège)</label><textarea id="n-${e}" rows="2" placeholder="Ex. : au fond à droite, siège 4">${esc(items.notes?.t?.[e])}</textarea></details></article>`}
-function seance(){$('done').innerHTML=msg?`<div class="done" role="status">${msg}</div>`:'';
+ Array.from({length:X.s},(_,i)=>{const q=a[i]||{},g=pl.q[i]||pl.q.at(-1)||{};return `<div class="set"><b>${i+1}</b><input id="w-${e}-${i}" inputmode="decimal" autocomplete="off" aria-label="Charge série ${i+1}, ${X.n}" value="${q.w==null?'':esc(String(q.w).replace('.',','))}" placeholder="${g.w==null?(X.bw?'0':''):esc(String(g.w).replace('.',','))}"><input id="r-${e}-${i}" inputmode="numeric" autocomplete="off" aria-label="Reps série ${i+1}, ${X.n}" value="${esc(q.r)}" placeholder="${g.r==null?'':esc(g.r)}"><button class="tick" id="k-${e}-${i}" aria-pressed="${!!q.d}" aria-label="Série ${i+1} faite">✓</button></div>`}).join('')+
+ `<details><summary>Comment faire</summary><p><b>Muscle :</b> ${X.m}</p><p>${X.h}</p><label for="n-${e}">Mon repère (emplacement, réglage du siège)</label><textarea id="n-${e}" rows="2" placeholder="Ex. : au fond à droite, siège 4">${esc(items.notes?.t?.[e])}</textarea></details>${prise(e)}</article>`}
+const base=e=>Object.entries(cur()?.swap||{}).find(q=>q[1]===e)?.[0]||e;
+function prise(e){if(cur()?.end)return '';const b=base(e),L=cur()?exos(cur()):P[sel].e,o=(ALT[b]||[]).filter(k=>!L.includes(k));if(b!==e)o.unshift(b);return P[sel].e.includes(b)&&o.length?`<details><summary>Machine prise ?</summary><p>Pour cette séance seulement, fais plutôt :</p><div class="seg">${o.map(k=>`<button class="alt" data-b="${b}" data-to="${k}">${k===b?'Revenir à : ':''}${EX[k].n}</button>`).join('')}</div></details>`:''}
+function seance(){$('done').innerHTML=(msg?`<div class="done" role="status">${msg}</div>`:'')+(cur()?'':rappel());
  $('pick').innerHTML=Object.keys(P).map(k=>`<button data-k="${k}" aria-pressed="${k===sel}">${nm(k)}</button>`).join('');
  $('list').innerHTML=(P[sel].n?'<p style="margin-bottom:10px"><b>Séance bonus :</b> seulement si tu as déjà fait A, B et C cette semaine.</p>':'')+'<p style="margin-bottom:14px"><b>Échauffement :</b> 5 min de cardio léger, puis 2 ou 3 séries légères du premier exercice. Garde 1 à 3 reps en réserve sur tes séries.</p>'+(cur()?exos(cur()):P[sel].e).map(card).join('');$('finish').textContent=cur()?.end?'Enregistrer les modifications':'Terminer la séance';$('drop').hidden=!cur();$('drop').textContent='Effacer cette séance'}
 
-const val=(x,e)=>{const g=good(x,e);return EX[e].aid?Math.min(...g.map(q=>q.w)):metric==='w'?Math.max(...g.map(q=>q.w)):Math.max(...g.map(q=>q.w*(1+q.r/30)))};
+const val=(x,e)=>{const g=good(x,e);return EX[e].bw?Math.max(...g.map(q=>q.r)):EX[e].aid?Math.min(...g.map(q=>q.w)):metric==='w'?Math.max(...g.map(q=>q.w)):Math.max(...g.map(q=>q.w*(1+q.r/30)))};
 function progres(){const L=logs(),has=Object.keys(EX).filter(e=>L.some(x=>good(x,e).length));
  if(!has.length){$('prog').innerHTML='<h2>Ta courbe démarre à la première séance</h2><p>Coche tes séries, termine la séance, et chaque exercice aura son graphique ici.</p>';return}
  if(!has.includes(pe))pe=has[0];const pts=L.filter(x=>good(x,pe).length).map(x=>({t:x.start,v:val(x,pe)})),d=pts.at(-1).v-pts[0].v,X=EX[pe];
  const w0=monday(Date.now()),wk=Array.from({length:12},(_,i)=>{const d=new Date(w0);d.setDate(d.getDate()-7*(11-i));return L.filter(x=>monday(x.start)===d.getTime()).length});
- $('prog').innerHTML=`<h2>${X.n}</h2><p class="num big">${f(pts.at(-1).v)} kg</p><p>${pts.length<2?'Première mesure. La courbe se dessine dès la prochaine séance.':(d>0?'+':'')+f(d)+' kg depuis le '+day(pts[0].t)}${X.aid?' (aide : plus elle baisse, mieux c’est)':''}</p>
- ${X.aid?'':`<div class="seg"><button data-m="w" aria-pressed="${metric==='w'}">Charge max</button><button data-m="f" aria-pressed="${metric==='f'}">Force estimée</button></div>${metric==='f'?'<p class="mut">Charge estimée pour une seule rep (formule d’Epley). Elle monte aussi quand tu gagnes des reps.</p>':''}`}
+ $('prog').innerHTML=`<h2>${X.n}</h2><p class="num big">${f(pts.at(-1).v)} ${un(pe)}</p><p>${pts.length<2?'Première mesure. La courbe se dessine dès la prochaine séance.':(d>0?'+':'')+f(d)+' '+un(pe)+' depuis le '+day(pts[0].t)}${X.aid?' (aide : plus elle baisse, mieux c’est)':''}</p>
+ ${X.aid||X.bw?'':`<div class="seg"><button data-m="w" aria-pressed="${metric==='w'}">Charge max</button><button data-m="f" aria-pressed="${metric==='f'}">Force estimée</button></div>${metric==='f'?'<p class="mut">Charge estimée pour une seule rep (formule d’Epley). Elle monte aussi quand tu gagnes des reps.</p>':''}`}
  <svg id="chart" class="ch" role="img" aria-label="Évolution, ${X.n}"></svg>
- <h2>Tous les exercices</h2>${has.map(e=>{const a=L.filter(x=>good(x,e).length);return `<button class="row" data-e="${e}" aria-pressed="${e===pe}"><span>${EX[e].n}</span><b>${a.length>1?f(val(a[0],e))+' → ':''}${f(val(a.at(-1),e))} kg</b></button>`}).join('')}
+ <h2>Tous les exercices</h2>${has.map(e=>{const a=L.filter(x=>good(x,e).length);return `<button class="row" data-e="${e}" aria-pressed="${e===pe}"><span>${EX[e].n}</span><b>${a.length>1?f(val(a[0],e))+' → ':''}${f(val(a.at(-1),e))} ${un(e)}</b></button>`}).join('')}
  <h2>Régularité sur 12 semaines</h2><div class="weeks" role="img" aria-label="Séances par semaine : ${wk.join(', ')}">${wk.map(n=>`<i style="height:${n/Math.max(3,...wk)*100}%"></i>`).join('')}</div><p class="mut" style="display:flex;justify-content:space-between"><span>il y a 11 semaines</span><span>cette semaine</span></p>
  <h2>Historique</h2>${[...L].reverse().map(x=>`<button class="row" data-h="${esc(x.id)}"><span><b>${nm(x.s)}</b>, ${day(x.start)}</span><span>${(n=>n+(n>1?' séries':' série'))(exos(x).reduce((n,e)=>n+good(x,e).length,0))} · Modifier</span></button>`).join('')}`;
- chart(pts)}
+ chart(pts,'chart',un(pe))}
 function chart(p,id='chart',u='kg'){const s=$(id),W=s.clientWidth||340,H=230,l=46,r=26,t=22,b=30;let a=Math.min(...p.map(q=>q.v)),z=Math.max(...p.map(q=>q.v));const pad=Math.max(2,(z-a)*.2);a=Math.max(0,a-pad);z+=pad;
  const t0=p[0].t,t1=p.at(-1).t,x=q=>p.length<2?(l+W-r)/2:l+(q.t-t0)/((t1-t0)||1)*(W-l-r),y=v=>t+(z-v)/(z-a)*(H-t-b);
  const sd=v=>new Date(v).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
@@ -210,50 +226,61 @@ const go=t=>{if(tab==='progres'&&t==='seance'&&cur()?.end){curId=null;pickOpen()
 $('t-seance').onclick=()=>go('seance');$('t-progres').onclick=()=>go('progres');
 addEventListener('resize',()=>{if(tab==='progres'){progres();poids()}});
 
-let endAt=0,tick;
-function rest(s){endAt=Date.now()+s*1000;$('rest').hidden=false;clearInterval(tick);tick=setInterval(run,250);run()}
-function run(){const s=Math.ceil((endAt-Date.now())/1000);if(s<-8){clearInterval(tick);$('rest').hidden=true;return}$('clock').textContent=s>0?'Repos '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'C’est reparti'}
-$('plus').onclick=()=>{endAt=Math.max(endAt,Date.now())+30000;run()};$('skip').onclick=()=>{clearInterval(tick);$('rest').hidden=true};
+let endAt=0,tick,son,bip=false,veille,lache;
+const sonner=()=>{if(!son||son.state!=='running')return;for(const i of[0,1,2]){const o=son.createOscillator(),g=son.createGain(),t=son.currentTime+i*.28;o.frequency.value=i<2?880:1175;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.connect(g).connect(son.destination);o.start(t);o.stop(t+.22)}};
+async function allume(){clearTimeout(lache);lache=setTimeout(eteins,10*60e3);if(!veille&&navigator.wakeLock)try{veille=await navigator.wakeLock.request('screen');veille.addEventListener('release',()=>veille=null)}catch{}}
+function eteins(){clearTimeout(lache);lache=null;veille?.release().catch(()=>{});veille=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&lache)allume()});
+function rest(s){try{son??=new(window.AudioContext||window.webkitAudioContext)();son.resume()}catch{}allume();bip=false;endAt=Date.now()+s*1000;$('rest').hidden=false;clearInterval(tick);tick=setInterval(run,250);run()}
+function run(){const s=Math.ceil((endAt-Date.now())/1000);if(s<=0&&!bip){bip=true;if(s>-3)sonner()}if(s<-8){clearInterval(tick);$('rest').hidden=true;return}$('clock').textContent=s>0?'Repos '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'C’est reparti'}
+$('plus').onclick=()=>{bip=false;endAt=Math.max(endAt,Date.now())+30000;run()};$('skip').onclick=()=>{clearInterval(tick);$('rest').hidden=true};
 
 $('pick').onclick=ev=>{const k=ev.target.closest('button')?.dataset.k;if(!k||k===sel)return;const c=cur();
  if(c){if(c.end||Object.values(c.sets).flat().some(q=>q&&(q.d||q.w!=null||q.r!=null))){msg='Termine ou efface d’abord « '+nm(c.s)+' », en cours.';seance();scrollTo(0,0);return}c.del=true;save(c);curId=null}sel=k;msg='';draw()};
 $('list').addEventListener('input',ev=>{const[a,e,i]=ev.target.id.split('-');
  if(a==='n'){const n=items.notes||{id:'notes',t:{}};n.t={...n.t,[e]:ev.target.value.slice(0,300)};save(n)}
  else if(a==='w'||a==='r'){const q=setOf(e,+i);let v=num(ev.target.value);if(a==='r'&&v!=null)v=Math.round(v);q[a]=v;if(v==null&&q.d){q.d=0;$(`k-${e}-${i}`).setAttribute('aria-pressed','false')}save(cur())}});
-$('list').addEventListener('click',ev=>{const b=ev.target.closest('.tick');if(!b)return;const[,e,i]=b.id.split('-'),q=setOf(e,+i);
+$('list').addEventListener('click',ev=>{const a=ev.target.closest('.alt');if(a){const c=ensure(),{b,to}=a.dataset;c.swap={...c.swap};if(to===b)delete c.swap[b];else c.swap[b]=to;save(c);seance();$('ex-'+to)?.scrollIntoView({block:'start'});return}
+ const b=ev.target.closest('.tick');if(!b)return;const[,e,i]=b.id.split('-'),q=setOf(e,+i);
  if(q.d)q.d=0;else{for(const a of['w','r'])if(q[a]==null){const v=num($(`${a}-${e}-${i}`).placeholder);if(v==null){$(`${a}-${e}-${i}`).focus();return}q[a]=v}
   q.d=1;if(!cur().end)rest(EX[e].r)}
  save(cur());const open=$('ex-'+e).querySelector('details').open;$('ex-'+e).outerHTML=card(e);$('ex-'+e).querySelector('details').open=open;$(b.id).focus({preventScroll:true})});
 $('finish').onclick=()=>{const c=cur();if(c)for(const a of Object.values(c.sets))for(const q of a)if(q&&q.w!=null&&q.r!=null)q.d=1;
  const n=c?exos(c).reduce((s,e)=>s+good(c,e).length,0):0;if(!n){msg='Note au moins une série avant de terminer.';seance();scrollTo(0,0);return}
- const was=c.end,rec=was?[]:exos(c).filter(e=>{const old=logs().filter(x=>x.id!==c.id&&good(x,e).length),g=good(c,e).map(q=>q.w);if(!old.length||!g.length)return false;const o=old.flatMap(x=>good(x,e).map(q=>q.w));return EX[e].aid?Math.min(...g)<Math.min(...o):Math.max(...g)>Math.max(...o)});
+ const was=c.end,rec=was?[]:exos(c).filter(e=>{const old=logs().filter(x=>x.id!==c.id&&good(x,e).length),k=EX[e].bw?'r':'w',g=good(c,e).map(q=>q[k]);if(!old.length||!g.length)return false;const o=old.flatMap(x=>good(x,e).map(q=>q[k]));return EX[e].aid?Math.min(...g)<Math.min(...o):Math.max(...g)>Math.max(...o)});
  if(!c.end)c.end=Date.now();save(c);curId=null;pickOpen();if(!cur())sel=nextS();
- msg=was?'Modifications enregistrées.':`<b>${nm(c.s)} : c’est terminé, ${n} série${n>1?'s':''}.</b> ${rec.length?'Nouveau record : '+rec.map(e=>EX[e].n).join(', ')+'. ':''}Prochaine : ${nm(sel)}.`+(was?'':monte(c));clearInterval(tick);$('rest').hidden=true;draw();scrollTo(0,0)};
+ msg=was?'Modifications enregistrées.':`<b>${nm(c.s)} : c’est terminé, ${n} série${n>1?'s':''}.</b> ${rec.length?'Nouveau record : '+rec.map(e=>EX[e].n).join(', ')+'. ':''}Prochaine : ${nm(sel)}.`+(was?'':monte(c));clearInterval(tick);$('rest').hidden=true;eteins();draw();scrollTo(0,0)};
 $('drop').onclick=()=>{if(!$('drop').textContent.startsWith('Oui')){$('drop').textContent='Oui, effacer définitivement';return}const c=cur();if(c){save({id:c.id,del:true});curId=null;pickOpen();if(!cur())sel=nextS()}msg='Séance effacée.';draw();scrollTo(0,0)};
 $('prog').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;if(d.m){metric=d.m;progres()}else if(d.e){pe=d.e;progres();scrollTo(0,0)}else if(d.h){curId=d.h;sel=items[d.h].s;tab='seance';msg='';draw();scrollTo(0,0)}};
 
 // Le texte copié est lisible, et sa dernière ligne permet de tout restaurer
 function dump(){const L=logs(),fr=x=>exos(x).map(e=>{const g=good(x,e);return g.length?'- '+EX[e].n+' : '+g.map(q=>f(q.w)+' '+EX[e].u+' × '+q.r).join(', '):''}).filter(Boolean).join('\n');
  return 'Voici mes données de musculation (carnet Muscu 2027). Analyse ma progression et dis-moi quoi ajuster.\n\n'+(L.map(x=>nm(x.s)+', '+new Date(x.start).toLocaleDateString('fr-FR')+'\n'+fr(x)).join('\n\n')||'Aucune séance terminée.')+(pes().length?'\n\nPesées\n'+pes().map(x=>'- '+new Date(x.t).toLocaleDateString('fr-FR')+' : '+f(x.kg)+' kg'+(x.g!=null?', '+f(x.g)+' % de masse grasse':'')).join('\n'):'')+'\n\nSauvegarde (ne pas modifier) :\nMUSCU27'+JSON.stringify(items)}
-$('copy').onclick=async()=>{const t=dump();let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch{}a.remove()}
- $('copied').textContent=ok?'Copié. Ouvre Claude et colle le texte dans la conversation.':'La copie a échoué. Essaie avec Partager.'};
+const SK='muscu27-copie',lit=()=>{try{return Number(localStorage.getItem(SK))||0}catch{return 0}},ecrit=t=>{try{localStorage.setItem(SK,t)}catch{}};
+async function copier(){const t=dump();let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch{}a.remove()}
+ if(ok)ecrit(Date.now());return ok}
+$('copy').onclick=async()=>{$('copied').textContent=await copier()?'Copié. Colle le texte dans Claude ou dans tes notes.':'La copie a échoué. Essaie avec Partager.'};
+// Rappel : 14 jours après la dernière copie, ou la première séance
+const rappel=()=>{const p=logs()[0];return p&&Date.now()-Math.max(lit(),p.start)>14*864e5?'<div class="done"><b>Pense à sauvegarder tes charges.</b> Copie-les, puis colle-les dans tes notes.<div class="seg"><button id="b-copie">Copier</button><button id="b-tard">Plus tard</button></div></div>':''};
+$('done').onclick=async ev=>{if(ev.target.id==='b-copie'){msg=await copier()?'Copié. Colle-le maintenant dans tes notes.':'La copie a échoué. Va dans Progrès, puis « Partager ».';seance()}if(ev.target.id==='b-tard'){ecrit(Date.now()-12*864e5);seance()}};
 if(navigator.share){$('share').hidden=false;$('share').onclick=()=>navigator.share({text:dump()}).catch(()=>{})}
 $('load').onclick=()=>{try{const t=$('paste').value,i=t.indexOf('MUSCU27{');if(i<0)throw 0;const o=JSON.parse(t.slice(i+7,t.lastIndexOf('}')+1));let n=0;
  for(const[k,x]of Object.entries(o)){if(!/^([sp]-\d+|notes)$/.test(k)||!x||typeof x!=='object')continue;let y;const up=Number(x.up)||1;
   if(k==='notes'){y={id:k,t:{},up};for(const e in EX)if(x.t?.[e])y.t[e]=String(x.t[e]).slice(0,300)}
   else if(x.del)y={id:k,del:true,up};
   else if(k[0]==='p'){const kg=num(x.kg??''),t=Number(x.t);if(!kg||!t)continue;y={id:k,t,kg,g:num(x.g??''),up}}
-  else{if(!P[x.s]||!Number(x.start))continue;y={id:k,s:x.s,start:Number(x.start),end:Number(x.end)||0,sets:{},up};for(const e in EX)if(Array.isArray(x.sets?.[e]))y.sets[e]=x.sets[e].slice(0,EX[e].s).map(q=>({w:num(q?.w??''),r:num(q?.r??''),d:q?.d?1:0}))}
+  else{if(!P[x.s]||!Number(x.start))continue;y={id:k,s:x.s,start:Number(x.start),end:Number(x.end)||0,sets:{},up};for(const b in x.swap||{})if(EX[b]&&EX[x.swap[b]])(y.swap??={})[b]=x.swap[b];for(const e in EX)if(Array.isArray(x.sets?.[e]))y.sets[e]=x.sets[e].slice(0,EX[e].s).map(q=>({w:num(q?.w??''),r:num(q?.r??''),d:q?.d?1:0}))}
   if(up>(items[k]?.up||0)){items[k]=y;n++}}
  keep();pickOpen();if(!cur())sel=nextS();$('paste').value='';draw();$('loaded').textContent=n?'Données restaurées.':'Tout était déjà à jour.'}catch{$('loaded').textContent='Ce texte n’est pas une copie complète. Recopie-le en entier, jusqu’à la dernière ligne.'}};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const pris=(x,e)=>Object.values(x.swap||{}).includes(e);
 function start(s){
  // Développé couché remplacé par la Smith : on le retire des séances non terminées
- for(const x of Object.values(items))if(valid(x)&&!x.end&&x.sets.dc){delete x.sets.dc;x.up=Date.now()}
+ for(const x of Object.values(items))if(valid(x)&&!x.end&&x.sets.dc&&!pris(x,'dc')){delete x.sets.dc;x.up=Date.now()}
  // Triceps passés vers le bas : les séries de la séance en cours suivent
- for(const x of Object.values(items))if(valid(x)&&!x.end&&x.sets.to){if(!x.sets.tp)x.sets.tp=x.sets.to;delete x.sets.to;x.up=Date.now()}
+ for(const x of Object.values(items))if(valid(x)&&!x.end&&x.sets.to&&!pris(x,'to')){if(!x.sets.tp)x.sets.tp=x.sets.to;delete x.sets.to;x.up=Date.now()}
  // Exercices remplacés (crunch poulie, latérales haltères) : retirés seulement si aucune série n'est cochée
- for(const x of Object.values(items))for(const e of['cr','el'])if(valid(x)&&!x.end&&x.sets[e]&&!good(x,e).length){delete x.sets[e];x.up=Date.now()}
+ for(const x of Object.values(items))for(const e of['cr','el'])if(valid(x)&&!x.end&&x.sets[e]&&!pris(x,e)&&!good(x,e).length){delete x.sets[e];x.up=Date.now()}
 if(s?.items)for(const[k,x]of Object.entries(s.items))if((x.up||0)>(items[k]?.up||0))items[k]=x;
  if(s?.tab){tab=s.tab;pe=s.pe;metric=s.metric||'w';curId=s.curId}if(!cur()){curId=null;pickOpen()}sel=cur()?.s||(P[s?.sel]?s.sel:nextS());draw();keep();navigator.storage?.persist?.().catch(()=>{})}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({items,tab,pe,metric,curId,sel}));hot?.ready?hot.ready(start):start(hot?.data);
