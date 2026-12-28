@@ -135,14 +135,19 @@ const nextS=()=>{const l=logs().filter(x=>'ABC'.includes(x.s)).at(-1);return l?{
 const monday=t=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getTime()};
 function prev(e){const lim=cur()?.start??Infinity;return logs().filter(x=>x.id!==curId&&x.start<lim&&good(x,e).length).at(-1)}
 function plan(e){const X=EX[e],p=prev(e);if(!p)return{hint:'Première fois : prends une charge qui te laisse 2 ou 3 reps en réserve.',q:[]};
- const g=good(p,e),last='Dernière fois : '+g.map(q=>f(q.w)+' kg × '+q.r).join(', ')+'.',top=g.length>=X.s&&g.every(q=>q.r>=X.hi);
- if(!top)return{last,hint:'Garde la charge et essaie de gagner une rep.',q:g};
- if(X.aid)return{last,hint:g.every(q=>q.w==0)?'Bravo, sans aide ! Vise plus de reps.':'Objectif atteint : baisse l’aide d’un cran.',q:g};
- if(!X.inc)return{last,hint:'Objectif atteint : monte d’un cran.',q:g};
- return{last,hint:'Objectif atteint : passe à '+f(Math.max(...g.map(q=>q.w))+X.inc)+' kg.',q:g.map(q=>({w:q.w+X.inc,r:X.lo}))}}
+ const g=good(p,e),last='Dernière fois : '+g.map(q=>f(q.w)+' kg × '+q.r).join(', ')+'.',ws=g.map(q=>q.w),hi=Math.max(...ws),lo=Math.min(...ws),all=g.length>=X.s;
+ const pas=X.inc||(hi<10?1:hi<40?2.5:5),all0=(w,n)=>Array.from({length:X.s},()=>({w,r:n})),env=X.inc?'':' environ';
+ if(all&&g.every(q=>q.r>=X.hi)){
+  if(X.aid){if(hi===0)return{last,hint:'Bravo, sans aide ! Vise plus de reps.',q:g};if(hi!==lo)return{last,hint:'Bien ! Fais maintenant toutes tes séries avec '+f(lo)+' kg d’aide.',q:all0(lo,X.lo)};const w=Math.max(0,lo-5);return{last,up:w,hint:'Tout réussi : baisse l’aide à '+f(w)+' kg environ, et repars sur '+X.lo+' reps.',q:all0(w,X.lo)}}
+  if(hi!==lo)return{last,hint:'Bien ! Fais maintenant toutes tes séries à '+f(hi)+' kg.',q:all0(hi,X.lo)};
+  return{last,up:hi+pas,hint:'Tout réussi : passe à '+f(hi+pas)+' kg'+env+', et repars sur '+X.lo+' reps.',q:all0(hi+pas,X.lo)}}
+ if(all&&g.filter(q=>q.r<X.lo).length>=2){const w=X.aid?hi+5:Math.max(pas,Math.floor(hi*.9/pas)*pas);if(X.aid||w<hi)return{last,hint:(X.aid?'C’était trop dur : remonte l’aide à ':'C’était un peu lourd : redescends à ')+f(w)+' kg'+(X.aid?' environ':env)+'.',q:all0(w,X.lo)}}
+ const m=g.reduce((n,q)=>n+Math.max(0,X.hi-q.r),0);
+ return{last,hint:all&&hi===lo?'Garde '+f(hi)+' kg : encore '+m+' rep'+(m>1?'s':'')+' à gagner au total avant de changer.':'Garde la charge et essaie de gagner une rep.',q:g}}
 
 const stat=t=>$('status').textContent=t;
 function save(x){x.up=Date.now();items[x.id]=x;keep()}
+function monte(c){const L=exos(c).map(e=>[e,good(c,e).length?plan(e):{}]).filter(q=>q[1].up!=null);return L.length?'<br><b>La prochaine fois :</b><br>'+L.map(([e,p])=>EX[e].n+' : '+f(p.up)+' kg'+(EX[e].aid?' d’aide':'')).join('<br>'):''}
 function pickOpen(){const o=Object.values(items).filter(x=>valid(x)&&!x.end).sort((a,b)=>b.start-a.start)[0];if(o){curId=o.id;sel=o.s}}
 function ensure(){let c=cur();if(!c){const t=Date.now();c={id:'s-'+t,s:sel,start:t,end:0,sets:{}};curId=c.id;items[c.id]=c;$('drop').hidden=false}return c}
 function setOf(e,i){const c=ensure();if(!Array.isArray(c.sets[e]))c.sets[e]=[];for(let k=0;k<EX[e].s;k++)c.sets[e][k]??={w:null,r:null,d:0};return c.sets[e][i]}
@@ -223,7 +228,7 @@ $('finish').onclick=()=>{const c=cur();if(c)for(const a of Object.values(c.sets)
  const n=c?exos(c).reduce((s,e)=>s+good(c,e).length,0):0;if(!n){msg='Note au moins une série avant de terminer.';seance();scrollTo(0,0);return}
  const was=c.end,rec=was?[]:exos(c).filter(e=>{const old=logs().filter(x=>x.id!==c.id&&good(x,e).length),g=good(c,e).map(q=>q.w);if(!old.length||!g.length)return false;const o=old.flatMap(x=>good(x,e).map(q=>q.w));return EX[e].aid?Math.min(...g)<Math.min(...o):Math.max(...g)>Math.max(...o)});
  if(!c.end)c.end=Date.now();save(c);curId=null;pickOpen();if(!cur())sel=nextS();
- msg=was?'Modifications enregistrées.':`<b>${nm(c.s)} : c’est terminé, ${n} série${n>1?'s':''}.</b> ${rec.length?'Nouveau record : '+rec.map(e=>EX[e].n).join(', ')+'. ':''}Prochaine : ${nm(sel)}.`;clearInterval(tick);$('rest').hidden=true;draw();scrollTo(0,0)};
+ msg=was?'Modifications enregistrées.':`<b>${nm(c.s)} : c’est terminé, ${n} série${n>1?'s':''}.</b> ${rec.length?'Nouveau record : '+rec.map(e=>EX[e].n).join(', ')+'. ':''}Prochaine : ${nm(sel)}.`+(was?'':monte(c));clearInterval(tick);$('rest').hidden=true;draw();scrollTo(0,0)};
 $('drop').onclick=()=>{if(!$('drop').textContent.startsWith('Oui')){$('drop').textContent='Oui, effacer définitivement';return}const c=cur();if(c){save({id:c.id,del:true});curId=null;pickOpen();if(!cur())sel=nextS()}msg='Séance effacée.';draw();scrollTo(0,0)};
 $('prog').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;if(d.m){metric=d.m;progres()}else if(d.e){pe=d.e;progres();scrollTo(0,0)}else if(d.h){curId=d.h;sel=items[d.h].s;tab='seance';msg='';draw();scrollTo(0,0)}};
 
