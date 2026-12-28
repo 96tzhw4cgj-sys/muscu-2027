@@ -237,7 +237,10 @@ $('load').onclick=()=>{try{const t=$('paste').value,i=t.indexOf('MUSCU27{');if(i
   if(up>(items[k]?.up||0)){items[k]=y;n++}}
  keep();pickOpen();if(!cur())sel=nextS();$('paste').value='';draw();$('loaded').textContent=n?'Données restaurées.':'Tout était déjà à jour.'}catch{$('loaded').textContent='Ce texte n’est pas une copie complète. Recopie-le en entier, jusqu’à la dernière ligne.'}};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-function start(s){if(s?.items)for(const[k,x]of Object.entries(s.items))if((x.up||0)>(items[k]?.up||0))items[k]=x;
+function start(s){
+ // Développé couché remplacé par la Smith : on le retire des séances non terminées
+ for(const x of Object.values(items))if(valid(x)&&!x.end&&x.sets.dc){delete x.sets.dc;x.up=Date.now()}
+if(s?.items)for(const[k,x]of Object.entries(s.items))if((x.up||0)>(items[k]?.up||0))items[k]=x;
  if(s?.tab){tab=s.tab;pe=s.pe;metric=s.metric||'w';curId=s.curId}if(!cur()){curId=null;pickOpen()}sel=cur()?.s||(P[s?.sel]?s.sel:nextS());draw();keep();navigator.storage?.persist?.().catch(()=>{})}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({items,tab,pe,metric,curId,sel}));hot?.ready?hot.ready(start):start(hot?.data);
 }
