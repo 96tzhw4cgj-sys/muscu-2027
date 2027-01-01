@@ -128,8 +128,8 @@ cp:{n:'Curl à la poulie',m:'Biceps',s:3,lo:10,hi:15,r:90,inc:0,u:'kg',z:'Zone p
 cr:{n:'Crunch à la poulie',m:'Abdos',s:3,lo:10,hi:15,r:60,inc:0,u:'kg',z:'Zone poulies : poulie tout en haut avec la corde, à genoux face à la machine.',h:'Corde tenue près de la tête. Enroule le dos pour rapprocher les côtes du bassin, sans tirer avec les bras.'},
 ma:{n:'Crunch à la machine',m:'Abdos',s:3,lo:10,hi:15,r:60,inc:0,u:'kg',z:'Zone abdos ou machines : siège avec des poignées ou un appui en haut de la poitrine.',h:'Enroule le buste vers l’avant en soufflant, puis reviens lentement.'},
 to:{n:'Extensions triceps au-dessus de la tête',m:'Triceps',s:3,lo:10,hi:15,r:90,inc:0,u:'kg',z:'Zone poulies : avec la barre en V (métal, deux poignées inclinées), dos à la poulie.',h:'Barre derrière la tête, une main sur chaque poignée. Tends les bras vers le haut et l’avant, puis reviens lentement. Garde les coudes serrés.'}};
-const P={A:{t:'Pecs, dos, triceps et abdos',e:['sm','tv','dih','ra','elp','tp','ma']},B:{t:'Dos, épaules, trapèzes et bras',e:['rm','dem','elp','dm','oi','hs','ci','cm']},C:{t:'Pecs, dos, bras et abdos',e:['dim','ta','ec','elp','cp','tp','ma']},D:{n:'Bonus 1',t:'Épaules, trapèzes et bras',e:['dem','oi','hs','cp','tp']},E:{n:'Bonus 2',t:'Pecs, dos et abdos',e:['ec','tn','dim','rm','ma']}};
-const ALT={sm:['cpm','dc'],tv:['ta','tn'],dih:['dim','cpm'],ra:['rm','rh'],elp:['elm','el'],tp:['to','dm'],ma:['gk','cs'],rm:['ra','rh'],dh:['dem'],dm:['tp','to'],oi:['oh'],hs:['hsm'],ci:['cd','cp'],cm:['cd'],dim:['dih','cpm'],ta:['tv'],ec:['ecp'],cp:['cd','ci'],dem:['dh'],tn:['tv','ta']};
+const P={A:{t:'Pecs, dos, triceps et abdos',e:['sm','tv','dih','ra','elp','tp','ma']},B:{t:'Dos, épaules, bras et abdos',e:['rm','dem','dm','oi','hs','ci','cm','gk']},C:{t:'Pecs, dos, bras et abdos',e:['dim','ta','ec','elp','cp','tp','ma']},D:{n:'Bonus 1',t:'Épaules, trapèzes et bras',e:['dem','oi','hs','cp','tp']},E:{n:'Bonus 2',t:'Pecs, dos et abdos',e:['ec','tn','dim','rm','ma']}};
+const ALT={sm:['cpm','dc'],tv:['ta','tn'],dih:['dim','cpm'],ra:['rm','rh'],elp:['elm','el'],tp:['to','dm'],ma:['gk','cs'],gk:['ma','cs'],rm:['ra','rh'],dh:['dem'],dm:['tp','to'],oi:['oh'],hs:['hsm'],ci:['cd','cp'],cm:['cd'],dim:['dih','cpm'],ta:['tv'],ec:['ecp'],cp:['cd','ci'],dem:['dh'],tn:['tv','ta']};
 const un=e=>EX[e].bw?'reps':'kg';
 const nm=k=>P[k].n||'Séance '+k;
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -281,6 +281,8 @@ function start(s){
  for(const x of Object.values(items))if(valid(x)&&!x.end&&x.sets.to&&!pris(x,'to')){if(!x.sets.tp)x.sets.tp=x.sets.to;delete x.sets.to;x.up=Date.now()}
  // Développé épaules passé à la machine : les séries de la séance en cours suivent
  for(const x of Object.values(items))if(valid(x)&&!x.end&&x.sets.dh&&!pris(x,'dh')){if(!x.sets.dem)x.sets.dem=x.sets.dh;delete x.sets.dh;x.up=Date.now()}
+ // Séance B sans élévations latérales : retirées de la séance en cours si aucune série n'est cochée
+ for(const x of Object.values(items))if(valid(x)&&!x.end&&x.s==='B'&&x.sets.elp&&!good(x,'elp').length){delete x.sets.elp;x.up=Date.now()}
  // Exercices remplacés (crunch poulie, latérales haltères) : retirés seulement si aucune série n'est cochée
  for(const x of Object.values(items))for(const e of['cr','el'])if(valid(x)&&!x.end&&x.sets[e]&&!pris(x,e)&&!good(x,e).length){delete x.sets[e];x.up=Date.now()}
 if(s?.items)for(const[k,x]of Object.entries(s.items))if((x.up||0)>(items[k]?.up||0))items[k]=x;
